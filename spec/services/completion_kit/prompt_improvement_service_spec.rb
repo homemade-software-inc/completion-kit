@@ -43,6 +43,12 @@ RSpec.describe CompletionKit::PromptImprovementService do
       expect(result["suggested_template"]).to eq("Just a plain text response with no sections")
     end
 
+    it "offers no rewrite when the provider returns an error" do
+      allow(client).to receive(:generate_completion).and_return("Error: response incomplete (max_tokens). Increase max_tokens=4096")
+
+      expect(described_class.new(run).suggest["suggested_template"]).to be_nil
+    end
+
     it "renders check reviews as PASS or FAIL, not as an N/5 score" do
       resp = create(:completion_kit_response, run: run, response_text: "Output", input_data: nil, expected_output: nil)
       pass_metric = create(:completion_kit_metric, :check, name: "Valid JSON")

@@ -7,7 +7,7 @@ module CompletionKit
 
     def suggest
       client = LlmClient.for_model(@prompt.llm_model, ApiConfig.for_model(@prompt.llm_model))
-      response = client.generate_completion(build_meta_prompt, model: @prompt.llm_model, max_tokens: 2000, temperature: 0.4)
+      response = client.generate_completion(build_meta_prompt, model: @prompt.llm_model, max_tokens: 4096, temperature: 0.4)
       parse_response(response)
     end
 
@@ -72,6 +72,8 @@ module CompletionKit
     end
 
     def parse_response(text)
+      return { "original_template" => @prompt.template } if text.start_with?("Error:")
+
       reasoning_match = text.match(/REASONING:\s*\n(.*?)(?=IMPROVED_PROMPT:)/m)
       prompt_match = text.match(/IMPROVED_PROMPT:\s*\n(.*)/m)
 

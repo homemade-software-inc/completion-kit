@@ -18,7 +18,7 @@ module CompletionKit
       raise CompletionKit::ConfigurationError, "No judging model available; set CompletionKit.config.judge_model or add a provider with a judging model" if @model.blank?
 
       client = LlmClient.for_model(@model, ApiConfig.for_model(@model))
-      raw = client.generate_completion(build_meta_prompt, model: @model, max_tokens: 2500, temperature: DEFAULT_TEMPERATURE)
+      raw = client.generate_completion(build_meta_prompt, model: @model, max_tokens: 4096, temperature: DEFAULT_TEMPERATURE)
       parse(raw).first(@count)
     end
 

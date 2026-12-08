@@ -11,7 +11,7 @@ module CompletionKit
       return "Error: API key not configured" unless configured?
 
       model = options[:model] || "claude-3-7-sonnet-latest"
-      max_tokens = options[:max_tokens] || 1000
+      max_tokens = options[:max_tokens] || 8192
       temperature = resolve_temperature(options)
 
       response = post_messages(model: model, prompt: prompt, max_tokens: max_tokens, temperature: temperature)
@@ -32,10 +32,10 @@ module CompletionKit
 
       if response.success?
         data = JSON.parse(response.body)
-        content = Array(data["content"]).filter_map { |block| block["text"] }.join.strip
-        return content unless content.empty?
         return "Error: response incomplete (max_tokens). Increase max_tokens=#{max_tokens}" if data["stop_reason"] == "max_tokens"
-        "Error: model returned empty content"
+        content = Array(data["content"]).filter_map { |block| block["text"] }.join.strip
+        return "Error: model returned empty content" if content.empty?
+        content
       else
         "Error: #{response.status} - #{response.body}"
       end
@@ -88,7 +88,7 @@ module CompletionKit
       }
       body[:temperature] = temperature unless temperature.nil?
 
-      build_connection("https://api.anthropic.com").post do |req|
+      build_connection("https://api.anthropic.com", timeout: 180).post do |req|
         req.url "/v1/messages"
         req.headers["Content-Type"] = "application/json"
         req.headers["x-api-key"] = api_key

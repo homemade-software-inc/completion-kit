@@ -185,6 +185,30 @@ RSpec.describe "CompletionKit provider clients", type: :service do
       .to eq("Error: response incomplete (max_tokens). Increase max_tokens=400")
   end
 
+  it "returns an error when the Anthropic token cap cuts the answer off part way" do
+    client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
+    stub_faraday(faraday_response(success: true, body: {
+      stop_reason: "max_tokens",
+      content: [
+        { type: "thinking", thinking: "", signature: "sig" },
+        { type: "text", text: "{\"pet\": \"Coco\", \"urgency" }
+      ]
+    }.to_json))
+
+    expect(client.generate_completion("prompt", model: "claude-haiku-5-5", max_tokens: 400))
+      .to eq("Error: response incomplete (max_tokens). Increase max_tokens=400")
+  end
+
+  it "gives Claude 8192 tokens and three minutes when the caller sets no cap" do
+    client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
+    request = stub_faraday(faraday_response(success: true, body: { content: [{ type: "text", text: "ok" }] }.to_json))
+    expect(client).to receive(:build_connection).with("https://api.anthropic.com", timeout: 180).and_call_original
+
+    client.generate_completion("prompt", model: "claude-haiku-5-5")
+
+    expect(JSON.parse(request.body)["max_tokens"]).to eq(8192)
+  end
+
   it "returns an error when Anthropic answers with no text at all" do
     client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
     stub_faraday(faraday_response(success: true, body: { stop_reason: "end_turn", content: [] }.to_json))

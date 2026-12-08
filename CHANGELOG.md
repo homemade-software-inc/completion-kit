@@ -5,6 +5,15 @@ All notable changes to CompletionKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.3] - 2026-12-08
+
+### Changed
+- **Claude gets 8,192 tokens per answer when a run sets no cap, up from 1,000.** Current Claude models think before they answer and the thinking counts towards the cap, so longer answers ran out of room. A request to Claude can now take up to three minutes before it times out. Prompt and judge suggestions get 4,096 tokens on every provider.
+
+### Fixed
+- **A Claude answer that hits the token cap now fails instead of passing as complete.** The row shows "response incomplete (max_tokens)", as OpenAI rows already did, so checks and judges no longer score half an answer. If a run sets a low max tokens, raise it to leave room for thinking.
+- **A provider error is no longer offered as a prompt suggestion.** When the model returned an error, the error text was saved as the suggested prompt. The suggestion now fails.
+
 ## [0.30.2] - 2026-12-08
 
 ### Fixed

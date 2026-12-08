@@ -10,9 +10,10 @@ module CompletionKit
                                 "through Ollama. A refused value is re-sent without one and the run is " \
                                 "flagged temperature_ignored.".freeze
 
-      MAX_TOKENS_DESCRIPTION = "Cap on generated tokens per row. Leave unset to use the provider client's default, " \
-                               "which is what silently truncates long outputs and makes the judge score malformed " \
-                               "JSON. Set it to whatever the prompt uses in production so the eval matches.".freeze
+      MAX_TOKENS_DESCRIPTION = "Cap on generated tokens per row, including any the model spends thinking. Leave unset to use the " \
+                               "provider client's default. On Claude, OpenAI and OpenRouter a row that hits the cap fails; on " \
+                               "Azure AI Foundry and Ollama it comes back cut off and the judge scores it that way. Set it to " \
+                               "whatever the prompt uses in production so the eval matches.".freeze
 
       JUDGE_TEMPERATURE_DESCRIPTION = "Sampling temperature for the judge, 0 to 1. Defaults to 0 so re-judging the " \
                                       "same output gives the same score. Raise it only to measure judge variance " \
