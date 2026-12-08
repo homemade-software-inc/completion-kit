@@ -32,7 +32,10 @@ module CompletionKit
 
       if response.success?
         data = JSON.parse(response.body)
-        data["content"][0]["text"].strip
+        content = Array(data["content"]).filter_map { |block| block["text"] }.join.strip
+        return content unless content.empty?
+        return "Error: response incomplete (max_tokens). Increase max_tokens=#{max_tokens}" if data["stop_reason"] == "max_tokens"
+        "Error: model returned empty content"
       else
         "Error: #{response.status} - #{response.body}"
       end

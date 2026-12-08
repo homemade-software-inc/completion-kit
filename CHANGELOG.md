@@ -5,6 +5,11 @@ All notable changes to CompletionKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.2] - 2026-12-08
+
+### Fixed
+- **Runs on current Claude models no longer fail with "undefined method 'strip' for nil".** Claude Haiku 5.5 and its siblings can put a thinking block before the answer, and the Anthropic client read only the first block, so most rows of a run on `claude-haiku-5-5` failed. The client now joins every text block in the reply. A reply with no text says why: "response incomplete (max_tokens)" when thinking used the whole token budget, otherwise "model returned empty content".
+
 ## [0.30.1] - 2026-11-21
 
 ### Fixed

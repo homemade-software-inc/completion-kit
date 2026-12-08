@@ -161,6 +161,37 @@ RSpec.describe "CompletionKit provider clients", type: :service do
     posted
   end
 
+  it "reads the text after the thinking block that current Claude models put first" do
+    client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
+    stub_faraday(faraday_response(success: true, body: {
+      stop_reason: "end_turn",
+      content: [
+        { type: "thinking", thinking: "", signature: "sig" },
+        { type: "text", text: " {\"ok\":true} " }
+      ]
+    }.to_json))
+
+    expect(client.generate_completion("prompt", model: "claude-haiku-5-5")).to eq('{"ok":true}')
+  end
+
+  it "returns an error when thinking used the whole Anthropic token budget" do
+    client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
+    stub_faraday(faraday_response(success: true, body: {
+      stop_reason: "max_tokens",
+      content: [{ type: "thinking", thinking: "", signature: "sig" }]
+    }.to_json))
+
+    expect(client.generate_completion("prompt", model: "claude-haiku-5-5", max_tokens: 400))
+      .to eq("Error: response incomplete (max_tokens). Increase max_tokens=400")
+  end
+
+  it "returns an error when Anthropic answers with no text at all" do
+    client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
+    stub_faraday(faraday_response(success: true, body: { stop_reason: "end_turn", content: [] }.to_json))
+
+    expect(client.generate_completion("prompt")).to eq("Error: model returned empty content")
+  end
+
   it "retries Anthropic request without temperature when the model rejects it" do
     client = CompletionKit::AnthropicClient.new(api_key: "anthropic-key")
     posted = stub_temperature_fallback(
