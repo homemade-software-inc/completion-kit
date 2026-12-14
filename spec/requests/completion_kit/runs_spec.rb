@@ -134,6 +134,20 @@ RSpec.describe "CompletionKit runs", type: :request do
     expect(response.body).to include("Broke")
   end
 
+  it "pairs a row saved with a padded column name with the same row saved without it" do
+    left = create(:completion_kit_run, status: "completed")
+    right = create(:completion_kit_run, status: "completed")
+    left_response = create(:completion_kit_response, run: left, input_data: { "q" => "What?", " notes" => "hi" }.to_json)
+    right_response = create(:completion_kit_response, run: right, input_data: { "q" => "What?", "notes" => "hi" }.to_json)
+
+    get "#{base_path}/#{left.id}/compare", params: { with: right.id }
+    expect(response.body).not_to include("No matching response")
+
+    allow(CompletionKit.config).to receive(:api_token).and_return("test-token")
+    get "/completion_kit/api/v1/runs/#{left.id}/compare", params: { with: right.id }, headers: { "Authorization" => "Bearer test-token" }
+    expect(response.parsed_body["rows"].sole).to include("left_response_id" => left_response.id, "right_response_id" => right_response.id)
+  end
+
   it "renders placeholders for a one-sided check row in compare" do
     dataset = create(:completion_kit_dataset, csv_data: "input\nhi\n")
     left = create(:completion_kit_run, prompt: prompt, dataset: dataset, status: "completed")

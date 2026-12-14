@@ -88,13 +88,13 @@ module CompletionKit
         def build_run_comparison(left, right)
           left_responses = left.responses.includes(:reviews).order(:row_index, :id)
           right_responses = right.responses.includes(:reviews).order(:row_index, :id)
-          right_by_input = right_responses.each_with_object({}) { |r, h| h[r.input_data.to_s] ||= r }
+          right_by_left = CompletionKit::RunComparison.match_rows(left_responses, right_responses)
           all_reviews = left_responses.flat_map(&:reviews) + right_responses.flat_map(&:reviews)
           metric_ids = all_reviews.map(&:metric_id).compact.uniq
           metric_versions = MetricVersion.where(id: all_reviews.map(&:metric_version_id).compact.uniq).index_by(&:id)
 
           rows = left_responses.map do |lr|
-            rr = right_by_input[lr.input_data.to_s]
+            rr = right_by_left[lr]
             {
               left_response_id: lr.id,
               right_response_id: rr&.id,

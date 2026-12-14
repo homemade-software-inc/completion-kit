@@ -945,6 +945,15 @@ RSpec.describe CompletionKit::Run, type: :model do
         expect(CompletionKit::GenerateRowJob).not_to have_received(:perform_later)
       end
 
+      it "reads the output and answer-key columns when the header row has spaces after the commas" do
+        padded = create(:completion_kit_dataset, csv_data: "question, actual_output, expected_output\nWhat?,41,42\n")
+        padded_run = create(:completion_kit_run, prompt: nil, dataset: padded, judge_model: nil)
+
+        start_run!(padded_run)
+
+        expect(padded_run.responses.sole).to have_attributes(response_text: "41", expected_output: "42")
+      end
+
       it "enqueues JudgeReviewJob per response per metric when judging is configured" do
         start_run!(run)
 

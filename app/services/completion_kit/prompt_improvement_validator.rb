@@ -72,7 +72,7 @@ module CompletionKit
     end
 
     def generate(response)
-      rendered = CsvProcessor.apply_variables(Candidate.new(@candidate), parse_input(response.input_data))
+      rendered = CsvProcessor.apply_variables(Candidate.new(@candidate), response.input_row)
       model = @run.prompt.llm_model
       client = LlmClient.for_model(model, ApiConfig.for_model(model))
       raise CompletionKit::ConfigurationError, client.configuration_errors.join(", ") unless client.configured?
@@ -94,12 +94,6 @@ module CompletionKit
         )[:score]
       end
       avg(scores)
-    end
-
-    def parse_input(raw)
-      JSON.parse(raw)
-    rescue JSON::ParserError
-      {}
     end
   end
 end

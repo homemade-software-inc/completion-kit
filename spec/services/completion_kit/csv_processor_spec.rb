@@ -104,6 +104,15 @@ RSpec.describe CompletionKit::CsvProcessor, type: :service do
       expect(result).to eq([{ "content" => "foo", "audience" => "bar" }])
     end
 
+    it "strips spaces around header names, so `name, city` supplies {{city}}" do
+      prompt = build(:completion_kit_prompt, template: "{{name}} in {{city}}")
+      run = build(:completion_kit_run, prompt: prompt)
+      obj = Struct.new(:csv_data, :prompt, :errors).new("name, city \nAda, Paris\n", prompt, run.errors)
+
+      expect(described_class.process(obj)).to eq([{ "name" => "Ada", "city" => " Paris" }])
+      expect(obj.errors).to be_empty
+    end
+
     it "returns empty array and adds error when required variables are missing" do
       prompt = build(:completion_kit_prompt, template: "Hello {{name}}")
       run = build(:completion_kit_run, prompt: prompt)
@@ -145,6 +154,15 @@ RSpec.describe CompletionKit::CsvProcessor, type: :service do
       rows = described_class.process_self(run)
 
       expect(rows).to eq([{ "content" => "Release notes", "audience" => "developers", "expected_output" => "A developer-focused summary" }])
+    end
+
+    it "names every column the way Dataset#headers does" do
+      ["question, answer\nq,a\n", " question ,\tanswer\t\r\nq,a\r\n", "question,\" answer \"\nq,a\n", "question,, answer\nq,x,a\n"].each do |csv|
+        dataset = build(:completion_kit_dataset, csv_data: csv)
+        run = build(:completion_kit_run, dataset: dataset)
+
+        expect(described_class.process_self(run).first.keys.map(&:to_s)).to eq(dataset.headers), "for #{csv.inspect}"
+      end
     end
 
     it "returns empty array when dataset csv_data is malformed" do
@@ -246,7 +264,7 @@ RSpec.describe CompletionKit::CsvProcessor, type: :service do
       template.gsub(/\{\{\s*(#{names})\s*\}\}/) { values[Regexp.last_match(1)].to_s }
     end
 
-    it "matches a padded name only where the {{name}} pattern did, as a CSV header row like `name, city` gives" do
+    it "matches a padded name only where the {{name}} pattern did" do
       values = { "name" => "Ada", " city" => "Paris", "zip " => "75" }
 
       expect(fill("{{name}} {{city}} {{ city }} {{zip}} {{ zip }}", values)).to eq("Ada {{city}} Paris {{zip}} 75")

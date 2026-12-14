@@ -31,6 +31,19 @@ module CompletionKit
       }
     end
 
+    def input_row
+      row = JSON.parse(input_data.to_s)
+      return {} unless row.is_a?(Hash)
+
+      row.each_with_object({}) { |(name, value), stripped| stripped[name.strip] = value unless stripped.key?(name.strip) }
+    rescue JSON::ParserError
+      {}
+    end
+
+    def input_match_key
+      input_row.presence || input_data.to_s
+    end
+
     def score
       scores = reviews.select { |r| r.ai_score.present? }.map { |r| r.ai_score.to_f }
       return nil if scores.empty?

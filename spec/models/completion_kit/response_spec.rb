@@ -19,6 +19,35 @@ RSpec.describe CompletionKit::Response, type: :model do
     end
   end
 
+  describe "#input_row" do
+    def row_for(input_data)
+      build(:completion_kit_response, input_data: input_data).input_row
+    end
+
+    it "strips padded names saved before CSV headers were stripped, keeping the first of a pair" do
+      expect(row_for({ "question" => "What?", " answer" => nil, "answer" => "42" }.to_json)).to eq("question" => "What?", "answer" => nil)
+    end
+
+    it "is empty for a blank, malformed or non-object input" do
+      expect([nil, "", "{not json", "[1]"].map { |input| row_for(input) }).to all(eq({}))
+    end
+  end
+
+  describe "#input_match_key" do
+    def key_for(input_data)
+      build(:completion_kit_response, input_data: input_data).input_match_key
+    end
+
+    it "matches a row saved with a padded name to the same row saved without it" do
+      expect(key_for({ "q" => "What?", " notes" => "hi" }.to_json)).to eq(key_for({ "q" => "What?", "notes" => "hi" }.to_json))
+    end
+
+    it "falls back to the raw input when there is no row to read" do
+      expect(key_for("{not json")).to eq("{not json")
+      expect(key_for(nil)).to eq("")
+    end
+  end
+
   it "allows nil input_data for no-dataset runs" do
     response = build(:completion_kit_response, input_data: nil)
     expect(response).to be_valid

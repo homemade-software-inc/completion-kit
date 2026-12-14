@@ -5,6 +5,11 @@ All notable changes to CompletionKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.4] - 2026-12-14
+
+### Fixed
+- **A space after a comma in a dataset's header row no longer leaves a placeholder unfilled.** With the header row `question, answer`, the model received `{{answer}}` as written, and the run still finished and was scored. An output or answer-key column after a space was read as blank. Column names are now stripped when rows are read, so rerun any run on such a dataset. On rows saved before this release, retrying a failed row or testing a prompt suggestion now fills the placeholders, but a blank answer key stays blank until you rerun. Comparing a new run with an older one still matches up their rows. If two columns differ only by spaces around the name, the first one is used.
+
 ## [0.30.3] - 2026-12-08
 
 ### Changed

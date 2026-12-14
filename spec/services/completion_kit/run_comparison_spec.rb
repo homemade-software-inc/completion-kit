@@ -1,6 +1,26 @@
 require "rails_helper"
 
 RSpec.describe CompletionKit::RunComparison do
+  describe ".match_rows" do
+    def response_with(input)
+      build(:completion_kit_response, input_data: input.to_json)
+    end
+
+    it "prefers the row with the very same input when two rows differ only in a column that repeats a name" do
+      left = [response_with(" a" => "1", "a" => "2"), response_with(" a" => "1", "a" => "3")]
+      right = [response_with(" a" => "1", "a" => "2"), response_with(" a" => "1", "a" => "3")]
+
+      expect(described_class.match_rows(left, right).values).to eq(right)
+    end
+
+    it "falls back to the stripped names, and leaves a row with no match empty" do
+      padded, unknown = response_with("q" => "1", " a" => "2"), response_with("q" => "9")
+      stripped = response_with("q" => "1", "a" => "2")
+
+      expect(described_class.match_rows([padded, unknown], [stripped])).to eq(padded => stripped, unknown => nil)
+    end
+  end
+
   describe ".result_change" do
     it "is broke when a pass becomes a fail" do
       expect(described_class.result_change(true, false)).to eq("broke")

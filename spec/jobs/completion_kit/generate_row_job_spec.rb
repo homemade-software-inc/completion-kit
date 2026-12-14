@@ -23,6 +23,32 @@ RSpec.describe CompletionKit::GenerateRowJob, type: :job do
     expect(response.error_class).to be_nil
   end
 
+  it "fills {{answer}} from a dataset whose header row is `question, answer`" do
+    prompt = create(:completion_kit_prompt, template: "Q: {{question}} A: {{answer}}")
+    dataset = create(:completion_kit_dataset, csv_data: "question, answer\nWhat?,42\n")
+    padded_run = create(:completion_kit_run, prompt: prompt, dataset: dataset)
+    allow(CompletionKit::ApiConfig).to receive(:valid_for_model?).and_return(true)
+    sent = nil
+    fake_client = double("client", configured?: true)
+    allow(fake_client).to receive(:generate_completion) { |text, **| sent = text }
+    allow(CompletionKit::LlmClient).to receive(:for_model).and_return(fake_client)
+    padded_run.send(:execute_start!)
+
+    described_class.perform_now(padded_run.id, padded_run.responses.sole.id)
+
+    expect(sent).to eq("Q: What? A: 42")
+  end
+
+  it "fills {{answer}} when retrying a row saved with a padded name" do
+    run.prompt.update!(template: "A: {{answer}}")
+    response.update!(input_data: { "question" => "What?", " answer" => "42" }.to_json)
+    fake_client = double("client", configured?: true)
+    allow(CompletionKit::LlmClient).to receive(:for_model).and_return(fake_client)
+    expect(fake_client).to receive(:generate_completion).with("A: 42", anything).and_return("ok")
+
+    described_class.perform_now(run.id, response.id)
+  end
+
   it "sends the run's max_tokens so long outputs are not silently truncated" do
     run.update!(max_tokens: 2048)
     fake_client = double("client", configured?: true)

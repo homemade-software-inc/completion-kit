@@ -2,11 +2,13 @@ module CompletionKit
   class CsvProcessor
     require 'csv'
 
+    STRIP_HEADER = ->(header) { header.strip }
+
     def self.process(run)
       return [] if run.csv_data.blank?
 
       begin
-        csv_data = CSV.parse(run.csv_data, headers: true)
+        csv_data = CSV.parse(run.csv_data, headers: true, header_converters: STRIP_HEADER)
         rows = csv_data.map(&:to_h)
 
         if rows.empty?
@@ -27,7 +29,7 @@ module CompletionKit
       return [] unless run.dataset&.csv_data.present?
 
       begin
-        csv_data = CSV.parse(run.dataset.csv_data, headers: true)
+        csv_data = CSV.parse(run.dataset.csv_data, headers: true, header_converters: STRIP_HEADER)
         csv_data.map(&:to_h)
       rescue CSV::MalformedCSVError
         []

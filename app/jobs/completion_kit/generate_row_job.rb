@@ -52,8 +52,7 @@ module CompletionKit
       run = response.run
       prompt = run.prompt
 
-      row = parsed_input(response)
-      rendered = CsvProcessor.apply_variables(prompt, row)
+      rendered = CsvProcessor.apply_variables(prompt, response.input_row)
       client = LlmClient.for_model(prompt.llm_model, ApiConfig.for_model(prompt.llm_model))
 
       raise ConfigurationError, client.configuration_errors.join(", ") unless client.configured?
@@ -89,13 +88,6 @@ module CompletionKit
     end
 
     private
-
-    def parsed_input(response)
-      return {} if response.input_data.blank?
-      JSON.parse(response.input_data)
-    rescue JSON::ParserError
-      {}
-    end
 
     def record_terminal_failure!(error)
       response = Response.find_by(id: @response_id)
