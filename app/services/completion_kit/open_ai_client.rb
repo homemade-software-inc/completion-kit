@@ -23,6 +23,9 @@ module CompletionKit
       end
 
       if response.status == 429
+        out_of_credits = out_of_credits_error(response.body, "OpenAI")
+        return out_of_credits if out_of_credits
+
         raise CompletionKit::RateLimitError.new(
           response.body.to_s.truncate(500),
           provider: "openai",

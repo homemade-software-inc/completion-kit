@@ -122,6 +122,25 @@ RSpec.describe CompletionKit::GenerateRowJob, type: :job do
     expect(response.error_message).to include("Insufficient credits")
   end
 
+  it "fails a row at once, with a plain message, when the OpenAI account is out of credits" do
+    body = { error: { message: "You have no credits remaining.", type: "insufficient_quota", code: "credit_balance_exhausted" } }.to_json
+    connection = double("Faraday::Connection", request: nil, adapter: nil, options: Struct.new(:timeout, :open_timeout).new)
+    allow(connection).to receive(:post).and_return(instance_double("Faraday::Response", status: 429, success?: false, body: body, headers: {}))
+    allow(Faraday).to receive(:new).and_yield(connection).and_return(connection)
+    allow(CompletionKit::LlmClient).to receive(:for_model).and_return(CompletionKit::OpenAiClient.new(api_key: "sk-test"))
+    expect(Rails.error).not_to receive(:report)
+
+    expect {
+      described_class.perform_now(run.id, response.id)
+    }.not_to have_enqueued_job(described_class)
+
+    response.reload
+    expect(response.status).to eq("failed")
+    expect(response.attempts).to eq(1)
+    expect(response.error_status).to eq(429)
+    expect(response.error_message).to eq("Your OpenAI account is out of credits or over its spending limit. Check billing with OpenAI, then retry.")
+  end
+
   it "retries a rate-limited row with backoff instead of failing it immediately" do
     fake_client = double("client", configured?: true)
     allow(fake_client).to receive(:generate_completion).and_raise(

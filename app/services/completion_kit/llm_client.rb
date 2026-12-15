@@ -5,6 +5,7 @@ require "json"
 module CompletionKit
   class LlmClient
     DEFAULT_TEMPERATURE = 0.7
+    OUT_OF_CREDITS_CODES = %w[insufficient_quota credit_balance_exhausted].freeze
 
     # Providers phrase a temperature refusal every which way. OpenAI's current
     # reasoning models say "Unsupported value: 'temperature' does not support
@@ -95,6 +96,16 @@ module CompletionKit
 
     def temperature_unsupported?(body)
       TEMPERATURE_REFUSAL.match?(body.to_s)
+    end
+
+    def out_of_credits_error(body, provider_name)
+      data = JSON.parse(body.to_s)
+      error = data["error"] if data.is_a?(Hash)
+      return unless error.is_a?(Hash) && OUT_OF_CREDITS_CODES.intersect?([error["type"], error["code"]])
+
+      "Error: 429 - Your #{provider_name} account is out of credits or over its spending limit. Check billing with #{provider_name}, then retry."
+    rescue JSON::ParserError
+      nil
     end
 
     def build_connection(url, timeout: nil, open_timeout: nil)

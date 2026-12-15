@@ -5,6 +5,11 @@ All notable changes to CompletionKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.5] - 2026-12-14
+
+### Fixed
+- **A row fails straight away when your OpenAI or Azure account is out of credits or over its spending limit.** These providers report this the same way as a rate limit, so each row waited and retried five times over several minutes before failing with the provider's raw error. Now the row fails on the first try and says "Your OpenAI account is out of credits or over its spending limit. Check billing with OpenAI, then retry." Judge scores fail the same way. Prompt and metric suggestions also stop at once, but still show their usual failure message. A real rate limit still waits and retries.
+
 ## [0.30.4] - 2026-12-14
 
 ### Fixed

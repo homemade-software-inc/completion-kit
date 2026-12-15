@@ -77,6 +77,13 @@ RSpec.describe "CompletionKit provider clients", type: :service do
       expect(error.retry_after).to be_nil
     end
 
+    out_of_credits = { error: { message: "You have no credits remaining.", type: "insufficient_quota", code: "credit_balance_exhausted" } }.to_json
+    stub_faraday(faraday_response(success: false, status: 429, body: out_of_credits, headers: {}))
+    expect(client.generate_completion("prompt")).to eq("Error: 429 - Your OpenAI account is out of credits or over its spending limit. Check billing with OpenAI, then retry.")
+
+    stub_faraday(faraday_response(success: false, status: 429, body: { error: { type: "requests", code: "rate_limit_exceeded" } }.to_json, headers: {}))
+    expect { client.generate_completion("prompt") }.to raise_error(CompletionKit::RateLimitError)
+
     stub_faraday(faraday_response(success: false, status: 500, body: "broken", headers: {}))
     expect(client.generate_completion("prompt")).to eq("Error: 500 - broken")
 
@@ -565,6 +572,15 @@ RSpec.describe "CompletionKit provider clients", type: :service do
     expect { client.generate_completion("prompt", model: "my-gpt4o") }.to raise_error(CompletionKit::RateLimitError) do |error|
       expect(error.retry_after).to be_nil
     end
+
+    stub_faraday(faraday_response(success: false, status: 429, body: { error: { code: "insufficient_quota", message: "Quota exceeded" } }.to_json, headers: {}))
+    expect(client.generate_completion("prompt", model: "my-gpt4o")).to eq("Error: 429 - Your Azure account is out of credits or over its spending limit. Check billing with Azure, then retry.")
+
+    stub_faraday(faraday_response(success: false, status: 429, body: { error: "Too many requests" }.to_json, headers: {}))
+    expect { client.generate_completion("prompt", model: "my-gpt4o") }.to raise_error(CompletionKit::RateLimitError)
+
+    stub_faraday(faraday_response(success: false, status: 429, body: "[]", headers: {}))
+    expect { client.generate_completion("prompt", model: "my-gpt4o") }.to raise_error(CompletionKit::RateLimitError)
 
     allow(Faraday).to receive(:new).and_raise(Faraday::ConnectionFailed, "connection refused")
     expect { client.generate_completion("prompt", model: "my-gpt4o") }.to raise_error(Faraday::ConnectionFailed)
